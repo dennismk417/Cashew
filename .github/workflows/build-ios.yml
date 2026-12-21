@@ -1,0 +1,44 @@
+name: Build unsigned iOS app (for SideStore)
+
+on:
+  workflow_dispatch:      # lets you press "Run workflow" on the Actions tab
+  push:
+    branches: [main]
+
+jobs:
+  build-ios:
+    runs-on: macos-14
+    timeout-minutes: 60
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v4
+
+      - name: Install Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: 3.24.5
+          cache: true
+
+      - name: Get packages
+        working-directory: budget
+        run: flutter pub get
+
+      - name: Build iOS app without signing
+        working-directory: budget
+        run: flutter build ios --release --no-codesign
+
+      - name: Package as .ipa
+        working-directory: budget/build/ios/iphoneos
+        run: |
+          mkdir Payload
+          cp -R Runner.app Payload/
+          zip -qry MyMoney-unsigned.ipa Payload
+          ls -lh MyMoney-unsigned.ipa
+
+      - name: Upload the .ipa
+        uses: actions/upload-artifact@v4
+        with:
+          name: MyMoney-unsigned-ipa
+          path: budget/build/ios/iphoneos/MyMoney-unsigned.ipa
+          retention-days: 14
