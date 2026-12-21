@@ -41,6 +41,16 @@ post_install do |installer|
   installer.pods_project.targets.each do |target|
     flutter_additional_ios_build_settings(target)
 
+    # Xcode 16.3+ treats old template syntax in gRPC (used by Firebase) as an error.
+    # Turn that check off for the gRPC libraries only.
+    if ['gRPC-Core', 'gRPC-C++'].include?(target.name)
+      target.build_configurations.each do |config|
+        flag = '-Wno-missing-template-arg-list-after-template-kw'
+        config.build_settings['OTHER_CFLAGS'] = ['$(inherited)', flag]
+        config.build_settings['OTHER_CPLUSPLUSFLAGS'] = ['$(inherited)', flag]
+      end
+    end
+
     # Newer Xcode rejects an old '-G' compiler flag in BoringSSL-GRPC (used by Firebase).
     # Remove it so the app builds.
     if target.name == 'BoringSSL-GRPC'
