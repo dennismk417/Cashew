@@ -62,5 +62,21 @@ post_install do |installer|
         end
       end
     end
+
+    # Some Firebase plugin headers include Firebase.h in a way newer Xcode rejects.
+    # Allow it for every library.
+    target.build_configurations.each do |config|
+      config.build_settings['CLANG_ALLOW_NON_MODULAR_INCLUDES_IN_FRAMEWORK_MODULES'] = 'YES'
+    end
+  end
+
+  # Allow the same for the app itself (Runner), which loads those headers.
+  installer.aggregate_targets.each do |aggregate|
+    aggregate.xcconfigs.each do |config_name, xcconfig|
+      xcconfig.attributes['CLANG_ALLOW_NON_MODULAR_INCLUDES_IN_FRAMEWORK_MODULES'] = 'YES'
+      swift_flags = xcconfig.attributes['OTHER_SWIFT_FLAGS'] || '$(inherited)'
+      xcconfig.attributes['OTHER_SWIFT_FLAGS'] = swift_flags + ' -Xcc -Wno-error=non-modular-include-in-framework-module'
+      xcconfig.save_as(aggregate.xcconfig_path(config_name))
+    end
   end
 end
